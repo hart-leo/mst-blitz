@@ -19,8 +19,13 @@ def solve(in_path, out_path):
     with open(in_path, "rb") as f:
         a = list(map(int, f.read().split()))
     n = a[0]
-    # edges as (weight, u, v); slicing strides pick the three columns
-    edges = list(zip(a[4::3], a[2::3], a[3::3]))
+    if n <= 1:
+        with open(out_path, "w") as f:
+            f.write("0\n")
+        return
+    # edges as (weight, u, v); slicing strides pick the three columns.
+    # Self-loops can never join two components, so drop them before sorting.
+    edges = [(w, u, v) for w, u, v in zip(a[4::3], a[2::3], a[3::3]) if u != v]
     edges.sort()
 
     parent = list(range(n))
@@ -28,7 +33,10 @@ def solve(in_path, out_path):
     total = 0
     taken = 0
     need = n - 1
-    for w, u, v in edges:
+    total_edges = len(edges)
+    for idx, (w, u, v) in enumerate(edges):
+        if total_edges - idx < need - taken:
+            break  # not enough edges left to connect the graph
         # find roots with path halving
         ru = u
         while parent[ru] != ru:
